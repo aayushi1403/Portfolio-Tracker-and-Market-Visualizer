@@ -1,7 +1,9 @@
-import React from 'react'
+import React from 'react';
+import { Wallet } from 'lucide-react';
 
-function Portfolio({totalValue,changePercent}) {
+export default function PortfolioValueCard({ totalValue, changePercent }) {
   const isPositive = changePercent >= 0;
+
   return (
     <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 flex flex-col justify-between">
       {/* Top Label & Icon */}
@@ -34,4 +36,3 @@ function Portfolio({totalValue,changePercent}) {
     </div>
   );
 }
-export default Portfolio
