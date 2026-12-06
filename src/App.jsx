@@ -4,6 +4,8 @@ import UnrealizedPnLCard from './Components/Unrealised PL/UnrealizedPnLCard';
 import AvailableCashCard from './Components/Available Cash/AvailableCashCard';
 import AssetWatch from './Components/AssetWatch/AssetWatch';
 import OrderExecution from './Components/OrderExecution';
+import { PortfolioProvider,usePortfolio } from './context/PortfolioContext';
+
 export default function App() {
   // Tracks which asset you clicked in the Watchlist
   const [selectedAsset, setSelectedAsset] = useState({
