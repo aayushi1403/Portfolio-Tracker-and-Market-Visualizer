@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
 import PortfolioContext from './PortfolioContext';
-const PortfolioContext = createContext();
 
 export function PortfolioProvider({ children }) {
   const [cash, setCash] = useState(25000);
