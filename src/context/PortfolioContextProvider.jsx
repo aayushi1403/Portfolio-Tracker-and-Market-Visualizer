@@ -1,5 +1,14 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import PortfolioContext from './PortfolioContext';
+
+const MARKET_PRICES = {
+  AAPL: 224.50,
+  NVDA: 138.20,
+  MSFT: 428.10,
+  BTC: 68450.00,
+  ETH: 2650.00,
+  SOL: 172.80,
+};
 
 export function PortfolioProvider({ children }) {
   const [cash, setCash] = useState(25000);
@@ -69,8 +78,33 @@ export function PortfolioProvider({ children }) {
     return { success: true, message: `${side} order filled: ${qty} ${asset.symbol}` };
   }
 
+  // Derived portfolio metrics calculated on every render
+  const totalCostBasis = holdings.reduce(
+    (sum, h) => sum + h.shares * h.avgCost,
+    0
+  );
+
+  const holdingsValue = holdings.reduce((sum, h) => {
+    const currentMarketPrice = MARKET_PRICES[h.symbol] ?? h.avgCost;
+    return sum + h.shares * currentMarketPrice;
+  }, 0);
+
+  const totalPortfolioValue = cash + holdingsValue;
+  const unrealizedPnL = holdingsValue - totalCostBasis;
+  const pnlPercent = totalCostBasis > 0 ? (unrealizedPnL / totalCostBasis) * 100 : 0;
+
   return (
-    <PortfolioContext.Provider value={{ cash, holdings, transactions, executeOrder }}>
+    <PortfolioContext.Provider
+      value={{
+        cash,
+        holdings,
+        transactions,
+        executeOrder,
+        totalPortfolioValue,
+        unrealizedPnL,
+        pnlPercent,
+      }}
+    >
       {children}
     </PortfolioContext.Provider>
   );
