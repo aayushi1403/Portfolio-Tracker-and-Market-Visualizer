@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { DollarSign } from 'lucide-react';
+import PortfolioContext from '../../context/PortfolioContext';
 
-export default function AvailableCashCard({ cashBalance }) {
+export default function AvailableCashCard() {
+  let {cash}=useContext(PortfolioContext)
   return (
     <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 flex flex-col justify-between">
       <div className="flex items-center justify-between">
@@ -15,7 +17,7 @@ export default function AvailableCashCard({ cashBalance }) {
 
       <div className="mt-4 flex items-baseline justify-between">
         <h2 className="text-2xl md:text-3xl font-bold font-mono text-white">
-          ${cashBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          ${cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </h2>
         <span className="text-xs font-mono text-slate-500">Ready to trade</span>
       </div>

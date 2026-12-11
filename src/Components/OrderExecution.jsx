@@ -1,25 +1,22 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import PortfolioContext from '../context/PortfolioContext';
 
 export default function OrderExecutionCard({ selectedAsset }) {
+  const {holdings,executeOrder}=useContext(PortfolioContext)
+  const ownedAsset=holdings.find((item)=>item.symbol===selectedAsset.symbol)
+  const ownedShares = ownedAsset ? ownedAsset.shares : 0;
   const [orderSide, setOrderSide] = useState('BUY'); // 'BUY' or 'SELL'
   const [quantity, setQuantity] = useState(1);
   const [statusMessage, setStatusMessage] = useState('');
 
   const estimatedTotal = (Number(quantity) || 0) * selectedAsset.price;
 
-  const handleSimulatedSubmit = (e) => {
-    e.preventDefault();
-    if (!quantity || Number(quantity) <= 0) {
-      setStatusMessage('Please enter a valid quantity.');
-      return;
-    }
-
-    setStatusMessage(
-      `UI Preview: ${orderSide} ${quantity} ${selectedAsset.symbol} ($${estimatedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
-    );
-
-    setTimeout(() => setStatusMessage(''), 3000);
-  };
+   const handleSubmit = (e) => {
+  e.preventDefault();
+  const result = executeOrder(selectedAsset, orderSide, quantity);
+  setStatusMessage(result.message);
+  setTimeout(() => setStatusMessage(''), 3000);
+};
 
   return (
     <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 flex flex-col gap-4">
@@ -58,7 +55,7 @@ export default function OrderExecutionCard({ selectedAsset }) {
       </div>
 
       {/* Order Form */}
-      <form onSubmit={handleSimulatedSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label className="block text-xs font-mono text-slate-400 mb-1">
             Quantity ({selectedAsset.symbol})

@@ -23,9 +23,9 @@ export default function App() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           
 
-          <PortfolioValueCard totalValue={54210.50} changePercent={8.42} />
-          <UnrealizedPnLCard pnlAmount={4210.50} pnlPercent={7.25} />
-          <AvailableCashCard cashBalance={12450.00} />
+          <PortfolioValueCard />
+          <UnrealizedPnLCard  />
+          <AvailableCashCard  />
         </div>
 
         {/* MAIN WORKSPACE: Left (2/3) + Right Sidebar (1/3) */}
