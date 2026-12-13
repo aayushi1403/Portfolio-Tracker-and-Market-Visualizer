@@ -1,7 +1,7 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import PortfolioContext from './PortfolioContext';
 
-const MARKET_PRICES = {
+const InitialPrices = {
   AAPL: 224.50,
   NVDA: 138.20,
   MSFT: 428.10,
@@ -15,6 +15,22 @@ export function PortfolioProvider({ children }) {
   const [holdings, setHolding] = useState([]);
   const [transactions, setTransactions] = useState([]);
 
+   const [marketPrices,setMarketPrices]=useState(InitialPrices)
+
+   useEffect(()=>{
+    const intervalId=setInterval(()=>{
+      const newObj={}
+     setMarketPrices((prevprice)=>{
+      const updated={}
+      
+     Object.keys(prevprice).forEach((symbol) => { 
+      const changeFactor = 1 + (Math.random() - 0.5) * 0.03;
+      updated[symbol] = Number((prevprice[symbol] * changeFactor).toFixed(2)) });
+    return updated;
+    })
+  },3000)
+  return()=>clearInterval(intervalId);
+   },[])
   function executeOrder(asset, side, quantity) {
     const qty = Number(quantity);
     if (!qty || qty <= 0) {
@@ -85,7 +101,7 @@ export function PortfolioProvider({ children }) {
   );
 
   const holdingsValue = holdings.reduce((sum, h) => {
-    const currentMarketPrice = MARKET_PRICES[h.symbol] ?? h.avgCost;
+    const currentMarketPrice = marketPrices[h.symbol] ?? h.avgCost;
     return sum + h.shares * currentMarketPrice;
   }, 0);
 
@@ -99,6 +115,7 @@ export function PortfolioProvider({ children }) {
         cash,
         holdings,
         transactions,
+        marketPrices,
         executeOrder,
         totalPortfolioValue,
         unrealizedPnL,
