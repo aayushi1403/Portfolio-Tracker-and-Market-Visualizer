@@ -46,7 +46,7 @@ export default function App() {
               onSelectAsset={setSelectedSymbol}
             />
 
-            <OrderExecution selectedSymbol="{selectedSymbol}"/>
+            <OrderExecution selectedSymbol={selectedSymbol}/>
           </div>
         </div>
       </div>
