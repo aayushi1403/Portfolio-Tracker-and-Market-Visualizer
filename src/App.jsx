@@ -8,13 +8,8 @@ import { PortfolioProvider } from './context/PortfolioContextProvider';
 
 export default function App() {
   // Tracks which asset you clicked in the Watchlist
-  const [selectedAsset, setSelectedAsset] = useState({
-    symbol: 'AAPL',
-    name: 'Apple Inc.',
-    price: 224.50,
-    change: 1.25,
-  });
-
+  const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
+ 
   return (
     <PortfolioProvider>
     <div className="min-h-screen bg-surface-950 text-slate-100 p-6">
@@ -38,7 +33,7 @@ export default function App() {
                 Card 4 (Interactive Chart) will go here
               </p>
               <p className="text-xs font-mono text-trade-accent mt-2">
-                Currently selected: {selectedAsset.symbol} (${selectedAsset.price})
+                Currently selected: {selectedSymbol}
               </p>
             </div>
           </div>
@@ -47,11 +42,11 @@ export default function App() {
           <div className="space-y-6">
             {/* Card 5: Asset Watchlist */}
             <AssetWatch
-              selectedSymbol={selectedAsset.symbol}
-              onSelectAsset={(asset) => setSelectedAsset(asset)}
+              selectedSymbol={selectedSymbol}
+              onSelectAsset={setSelectedSymbol}
             />
 
-            <OrderExecution selectedAsset={selectedAsset} />
+            <OrderExecution selectedAsset={selectedSymbol} />
           </div>
         </div>
       </div>

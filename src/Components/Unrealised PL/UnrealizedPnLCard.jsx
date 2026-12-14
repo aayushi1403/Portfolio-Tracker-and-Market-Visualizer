@@ -6,6 +6,7 @@ import { useContext } from 'react';
 export default function UnrealizedPnLCard() {
   
   let {unrealizedPnL,pnlPercent}=useContext(PortfolioContext)
+  
  const isProfit = unrealizedPnL >= 0;
   return (
     <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 flex flex-col justify-between">

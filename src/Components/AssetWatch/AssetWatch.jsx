@@ -1,18 +1,20 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { Search } from 'lucide-react';
-
+import PortfolioContext from '../../context/PortfolioContext';
 // Static sample data just for building the UI
 const SAMPLE_ASSETS = [
-  { symbol: 'AAPL', name: 'Apple Inc.', price: 224.50, change: 1.25 },
-  { symbol: 'NVDA', name: 'Nvidia Corp.', price: 138.20, change: 3.84 },
-  { symbol: 'MSFT', name: 'Microsoft', price: 428.10, change: -0.45 },
-  { symbol: 'BTC', name: 'Bitcoin', price: 68450.00, change: 4.12 },
-  { symbol: 'ETH', name: 'Ethereum', price: 2650.00, change: -1.35 },
-  { symbol: 'SOL', name: 'Solana', price: 172.80, change: 5.67 },
+  { symbol: 'AAPL', name: 'Apple Inc.',  change: 1.25 },
+  { symbol: 'NVDA', name: 'Nvidia Corp.', change: 3.84 },
+  { symbol: 'MSFT', name: 'Microsoft',  change: -0.45 },
+  { symbol: 'BTC', name: 'Bitcoin',  change: 4.12 },
+  { symbol: 'ETH', name: 'Ethereum',  change: -1.35 },
+  { symbol: 'SOL', name: 'Solana',  change: 5.67 },
 ];
 
 export default function AssetWatch({ selectedSymbol, onSelectAsset }) {
   const [searchText, setSearchText] = useState('');
+  
+  const {marketPrices}=useContext(PortfolioContext)
 
   // Simple visual filter so you can test typing in the search bar
   const filteredAssets = SAMPLE_ASSETS.filter(
@@ -44,13 +46,14 @@ export default function AssetWatch({ selectedSymbol, onSelectAsset }) {
       {/* Scrollable Asset Rows */}
       <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
         {filteredAssets.map((asset) => {
+          const livePrice = marketPrices[asset.symbol] ?? 0;
           const isSelected = asset.symbol === selectedSymbol;
           const isPositive = asset.change >= 0;
 
           return (
             <button
               key={asset.symbol}
-              onClick={() => onSelectAsset(asset)}
+              onClick={() => onSelectAsset(asset.symbol)}
               className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-left transition ${
                 isSelected
                   ? 'bg-trade-accent/15 border-trade-accent/60'

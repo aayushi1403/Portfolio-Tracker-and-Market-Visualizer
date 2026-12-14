@@ -3,6 +3,7 @@ import PortfolioContext from '../context/PortfolioContext';
 
 export default function OrderExecutionCard({ selectedAsset }) {
   const {holdings,executeOrder}=useContext(PortfolioContext)
+  
   const ownedAsset=holdings.find((item)=>item.symbol===selectedAsset.symbol)
   const ownedShares = ownedAsset ? ownedAsset.shares : 0;
   const [orderSide, setOrderSide] = useState('BUY'); // 'BUY' or 'SELL'
