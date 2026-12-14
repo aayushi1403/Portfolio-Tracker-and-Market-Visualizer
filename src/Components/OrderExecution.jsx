@@ -69,7 +69,7 @@ export default function OrderExecutionCard({ selectedSymbol }) {
             step="any"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="w-full bg-surface-950 border border-surface-700 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-trade-accent transition"
+            className="w-full bg-surface-950 border border-surface-700 rounded-lg px-3 py-2 text-sm font-mono text-black focus:outline-none focus:border-trade-accent transition"
           />
         </div>
 
