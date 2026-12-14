@@ -69,7 +69,7 @@ export default function AssetWatch({ selectedSymbol, onSelectAsset }) {
               {/* Right: Price & 24h % */}
               <div className="text-right font-mono">
                 <div className="text-xs font-semibold text-white">
-                  ${asset.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  ${livePrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </div>
                 <div
                   className={`text-[11px] ${

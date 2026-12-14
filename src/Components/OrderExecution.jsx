@@ -1,20 +1,22 @@
 import React, { useContext, useState } from 'react';
 import PortfolioContext from '../context/PortfolioContext';
 
-export default function OrderExecutionCard({ selectedAsset }) {
-  const {holdings,executeOrder}=useContext(PortfolioContext)
-  
-  const ownedAsset=holdings.find((item)=>item.symbol===selectedAsset.symbol)
+export default function OrderExecutionCard({ selectedSymbol }) {
+  const {holdings,executeOrder,marketPrices}=useContext(PortfolioContext)
+  const currentPrice = marketPrices[selectedSymbol] ?? 0;
+  const ownedAsset=holdings.find((item)=>item.symbol===selectedSymbol)
   const ownedShares = ownedAsset ? ownedAsset.shares : 0;
   const [orderSide, setOrderSide] = useState('BUY'); // 'BUY' or 'SELL'
   const [quantity, setQuantity] = useState(1);
   const [statusMessage, setStatusMessage] = useState('');
 
-  const estimatedTotal = (Number(quantity) || 0) * selectedAsset.price;
+  const estimatedTotal = (Number(quantity) || 0) * currentPrice;
 
    const handleSubmit = (e) => {
   e.preventDefault();
-  const result = executeOrder(selectedAsset, orderSide, quantity);
+  const result = executeOrder({ 
+    symbol: selectedSymbol, price: currentPrice },
+     orderSide, quantity);
   setStatusMessage(result.message);
   setTimeout(() => setStatusMessage(''), 3000);
 };
@@ -25,7 +27,7 @@ export default function OrderExecutionCard({ selectedAsset }) {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-white tracking-wide">Order Execution</h3>
         <span className="text-xs font-mono text-trade-accent font-semibold">
-          {selectedAsset.symbol} @ ${selectedAsset.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          {selectedSymbol} @ ${currentPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
         </span>
       </div>
 
@@ -59,7 +61,7 @@ export default function OrderExecutionCard({ selectedAsset }) {
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label className="block text-xs font-mono text-slate-400 mb-1">
-            Quantity ({selectedAsset.symbol})
+            Quantity ({selectedSymbol})
           </label>
           <input
             type="number"
@@ -76,7 +78,7 @@ export default function OrderExecutionCard({ selectedAsset }) {
           <div className="flex justify-between text-slate-400">
             <span>Market Price</span>
             <span className="text-slate-200">
-              ${selectedAsset.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              ${currentPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </span>
           </div>
           <div className="flex justify-between text-slate-400 border-t border-surface-700/60 pt-1.5">
@@ -96,7 +98,7 @@ export default function OrderExecutionCard({ selectedAsset }) {
               : 'bg-trade-sell hover:bg-rose-600'
           }`}
         >
-          {orderSide === 'BUY' ? `Buy ${selectedAsset.symbol}` : `Sell ${selectedAsset.symbol}`}
+          {orderSide === 'BUY' ? `Buy ${selectedSymbol}` : `Sell ${selectedSymbol}`}
         </button>
       </form>
 
