@@ -6,6 +6,7 @@ import AssetWatch from './Components/AssetWatch/AssetWatch';
 import OrderExecution from './Components/OrderExecution';
 import PriceChartCard from './Components/PriceChartCard';
 import { PortfolioProvider } from './context/PortfolioContextProvider';
+import TransactionLedger from './TransactionLedger';
 
 export default function App() {
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
@@ -26,6 +27,7 @@ export default function App() {
             {/* LEFT COLUMN (2/3 Width) */}
             <div className="lg:col-span-2 space-y-6">
               <PriceChartCard selectedSymbol={selectedSymbol} />
+              <TransactionLedger/>
             </div>
 
             {/* RIGHT SIDEBAR (1/3 Width) */}
