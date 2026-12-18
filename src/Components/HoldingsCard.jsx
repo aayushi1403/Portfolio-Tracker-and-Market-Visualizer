@@ -1,4 +1,3 @@
-import React from "react";
 import React, { useContext } from 'react';
 import PortfolioContext from '../context/PortfolioContext';
 

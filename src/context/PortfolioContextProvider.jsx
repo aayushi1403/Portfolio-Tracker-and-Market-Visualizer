@@ -10,6 +10,22 @@ const InitialPrices = {
   SOL: 172.80,
 };
 
+const STORAGE_KEYS = {
+      cash: 'pt_cash',
+      holdings: 'pt_holdings',
+      transactions: 'pt_transactions',
+    };
+
+    function loadFromStorage(key, fallback) {
+      try {
+        const saved = localStorage.getItem(key);
+        return saved !== null ? JSON.parse(saved) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    
 export function PortfolioProvider({ children }) {
   const [priceHistory, setPriceHistory] = useState(() => {
     const now = new Date().toLocaleTimeString([], {
@@ -18,15 +34,32 @@ export function PortfolioProvider({ children }) {
       second: '2-digit',
     });
     const initial = {};
+    //local storage-->
+    
+
     Object.keys(InitialPrices).forEach((symbol) => {
       initial[symbol] = [{ time: now, price: InitialPrices[symbol] }];
     });
     return initial;
   });
 
-  const [cash, setCash] = useState(25000);
-  const [holdings, setHolding] = useState([]);
-  const [transactions, setTransactions] = useState([]);
+  const [cash, setCash] = useState(() => loadFromStorage(STORAGE_KEYS.cash, 25000));
+  const [holdings, setHolding] = useState(() => loadFromStorage(STORAGE_KEYS.holdings, []));
+  const [transactions, setTransactions] = useState(() => loadFromStorage(STORAGE_KEYS.transactions, []));
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.cash, JSON.stringify(cash));
+  }, [cash]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(holdings));
+  }, [holdings]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(transactions));
+  }, [transactions]);
+
+
   const [marketPrices, setMarketPrices] = useState(InitialPrices);
 
   const latestPricesRef = useRef(InitialPrices);
@@ -86,10 +119,10 @@ export function PortfolioProvider({ children }) {
           holdings.map((h) =>
             h.symbol === asset.symbol
               ? {
-                  ...h,
-                  shares: h.shares + qty,
-                  avgCost: (h.shares * h.avgCost + totalCost) / (h.shares + qty),
-                }
+                ...h,
+                shares: h.shares + qty,
+                avgCost: (h.shares * h.avgCost + totalCost) / (h.shares + qty),
+              }
               : h
           )
         );
@@ -128,6 +161,17 @@ export function PortfolioProvider({ children }) {
     return { success: true, message: `${side} order filled: ${qty} ${asset.symbol}` };
   }
 
+
+  function resetPortfolio() {
+  setCash(25000);
+  setHolding([]);
+  setTransactions([]);
+  localStorage.removeItem(STORAGE_KEYS.cash);
+  localStorage.removeItem(STORAGE_KEYS.holdings);
+  localStorage.removeItem(STORAGE_KEYS.transactions);
+}
+
+
   // Derived portfolio metrics calculated on every render
   const totalCostBasis = holdings.reduce(
     (sum, h) => sum + h.shares * h.avgCost,
@@ -152,6 +196,7 @@ export function PortfolioProvider({ children }) {
         marketPrices,
         priceHistory,
         executeOrder,
+        resetPortfolio,
         totalPortfolioValue,
         unrealizedPnL,
         pnlPercent,
