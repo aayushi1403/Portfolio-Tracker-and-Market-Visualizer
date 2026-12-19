@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import PortfolioContext from './PortfolioContext';
+import { useMarketFeed } from '../hooks/useMarketFeed';
 
 const InitialPrices = {
   AAPL: 224.50,
@@ -11,41 +12,60 @@ const InitialPrices = {
 };
 
 const STORAGE_KEYS = {
-      cash: 'pt_cash',
-      holdings: 'pt_holdings',
-      transactions: 'pt_transactions',
-    };
+  cash: 'pt_cash',
+  holdings: 'pt_holdings',
+  transactions: 'pt_transactions',
+  limitOrders: 'pt_limit_orders',
+  realizedPnL: 'pt_realized_pnl',
+};
 
-    function loadFromStorage(key, fallback) {
-      try {
-        const saved = localStorage.getItem(key);
-        return saved !== null ? JSON.parse(saved) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
+function loadFromStorage(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved !== null ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
-    
+function createOrderId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export function PortfolioProvider({ children }) {
-  const [priceHistory, setPriceHistory] = useState(() => {
-    const now = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-    const initial = {};
-    //local storage-->
-    
-
-    Object.keys(InitialPrices).forEach((symbol) => {
-      initial[symbol] = [{ time: now, price: InitialPrices[symbol] }];
-    });
-    return initial;
-  });
+  const {
+    marketPrices,
+    priceHistory,
+    feedMode,
+    setFeedMode,
+    connectionStatus,
+  } = useMarketFeed(InitialPrices);
 
   const [cash, setCash] = useState(() => loadFromStorage(STORAGE_KEYS.cash, 25000));
-  const [holdings, setHolding] = useState(() => loadFromStorage(STORAGE_KEYS.holdings, []));
-  const [transactions, setTransactions] = useState(() => loadFromStorage(STORAGE_KEYS.transactions, []));
+  const [holdings, setHolding] = useState(() => {
+    const loaded = loadFromStorage(STORAGE_KEYS.holdings, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
+  const [transactions, setTransactions] = useState(() => {
+    const loaded = loadFromStorage(STORAGE_KEYS.transactions, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
+  const [limitOrders, setLimitOrders] = useState(() => {
+    const loaded = loadFromStorage(STORAGE_KEYS.limitOrders, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
+  const [realizedPnL, setRealizedPnL] = useState(() => {
+    const loaded = loadFromStorage(STORAGE_KEYS.realizedPnL, 0);
+    return Number.isFinite(loaded) ? loaded : 0;
+  });
+
+  // Refs keep synchronous consistency when multiple limit orders fill on the same tick
+  const cashRef = useRef(cash);
+  const holdingsRef = useRef(holdings);
+  const transactionsRef = useRef(transactions);
+  const limitOrdersRef = useRef(limitOrders);
+  const realizedPnLRef = useRef(realizedPnL);
+  const prevMarketPricesRef = useRef(marketPrices);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.cash, JSON.stringify(cash));
@@ -59,96 +79,80 @@ export function PortfolioProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(transactions));
   }, [transactions]);
 
-
-  const [marketPrices, setMarketPrices] = useState(InitialPrices);
-
-  const latestPricesRef = useRef(InitialPrices);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.limitOrders, JSON.stringify(limitOrders));
+  }, [limitOrders]);
 
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      const now = new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
+    localStorage.setItem(STORAGE_KEYS.realizedPnL, JSON.stringify(realizedPnL));
+  }, [realizedPnL]);
 
-      const updated = {};
-      Object.keys(latestPricesRef.current).forEach((symbol) => {
-        const changeFactor = 1 + (Math.random() - 0.5) * 0.03;
-        updated[symbol] = Number(
-          (latestPricesRef.current[symbol] * changeFactor).toFixed(2)
-        );
-      });
-
-      latestPricesRef.current = updated;
-      setMarketPrices(updated);
-
-      setPriceHistory((prevHistory) => {
-        const nextHistory = {};
-        Object.keys(updated).forEach((symbol) => {
-          nextHistory[symbol] = [
-            ...prevHistory[symbol],
-            { time: now, price: updated[symbol] },
-          ].slice(-20);
-        });
-        return nextHistory;
-      });
-    }, 3000);
-
-    return () => clearInterval(intervalId);
-  }, []);
-
-  function executeOrder(asset, side, quantity) {
+  const executeOrder = useCallback((asset, side, quantity) => {
     const qty = Number(quantity);
     if (!qty || qty <= 0) {
       return { success: false, message: 'Enter a valid quantity.' };
     }
 
     const totalCost = qty * asset.price;
+    const currentCash = cashRef.current;
+    const currentHoldings = holdingsRef.current;
 
     if (side === 'BUY') {
-      if (cash < totalCost) {
+      if (currentCash < totalCost) {
         return { success: false, message: 'Insufficient cash balance!' };
       }
 
-      setCash(cash - totalCost);
-      const existing = holdings.find((h) => h.symbol === asset.symbol);
+      const nextCash = currentCash - totalCost;
+      cashRef.current = nextCash;
+      setCash(nextCash);
 
-      if (existing) {
-        setHolding(
-          holdings.map((h) =>
+      const existing = currentHoldings.find((h) => h.symbol === asset.symbol);
+      const nextHoldings = existing
+        ? currentHoldings.map((h) =>
             h.symbol === asset.symbol
               ? {
-                ...h,
-                shares: h.shares + qty,
-                avgCost: (h.shares * h.avgCost + totalCost) / (h.shares + qty),
-              }
+                  ...h,
+                  shares: h.shares + qty,
+                  avgCost: (h.shares * h.avgCost + totalCost) / (h.shares + qty),
+                }
               : h
           )
-        );
-      } else {
-        setHolding([...holdings, { symbol: asset.symbol, shares: qty, avgCost: asset.price }]);
-      }
-    }
+        : [
+            ...currentHoldings,
+            { symbol: asset.symbol, shares: qty, avgCost: asset.price },
+          ];
 
-    if (side === 'SELL') {
-      const existing = holdings.find((h) => h.symbol === asset.symbol);
+      holdingsRef.current = nextHoldings;
+      setHolding(nextHoldings);
+    } else if (side === 'SELL') {
+      const existing = currentHoldings.find((h) => h.symbol === asset.symbol);
       if (!existing || existing.shares < qty) {
         return { success: false, message: 'Not enough shares to sell!' };
       }
 
-      setCash(cash + totalCost);
-      setHolding(
-        holdings
-          .map((h) =>
-            h.symbol === asset.symbol ? { ...h, shares: h.shares - qty } : h
-          )
-          .filter((h) => h.shares > 0)
-      );
+      const nextCash = currentCash + totalCost;
+      cashRef.current = nextCash;
+      setCash(nextCash);
+
+      const tradeRealizedPnL = (asset.price - existing.avgCost) * qty;
+      const nextRealizedPnL = realizedPnLRef.current + tradeRealizedPnL;
+      realizedPnLRef.current = nextRealizedPnL;
+      setRealizedPnL(nextRealizedPnL);
+
+      const nextHoldings = currentHoldings
+        .map((h) =>
+          h.symbol === asset.symbol ? { ...h, shares: h.shares - qty } : h
+        )
+        .filter((h) => h.shares > 1e-8);
+
+      holdingsRef.current = nextHoldings;
+      setHolding(nextHoldings);
+    } else {
+      return { success: false, message: 'Invalid order side.' };
     }
 
     const newTx = {
-      id: Date.now().toString(),
+      id: createOrderId(),
       date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       symbol: asset.symbol,
       side,
@@ -156,21 +160,123 @@ export function PortfolioProvider({ children }) {
       price: asset.price,
       total: totalCost,
     };
-    setTransactions([newTx, ...transactions]);
+    const nextTransactions = [newTx, ...transactionsRef.current];
+    transactionsRef.current = nextTransactions;
+    setTransactions(nextTransactions);
 
     return { success: true, message: `${side} order filled: ${qty} ${asset.symbol}` };
-  }
+  }, []);
 
+  const placeLimitOrder = useCallback((asset, side, quantity, targetPrice) => {
+    const qty = Number(quantity);
+    const target = Number(targetPrice);
 
-  function resetPortfolio() {
-  setCash(25000);
-  setHolding([]);
-  setTransactions([]);
-  localStorage.removeItem(STORAGE_KEYS.cash);
-  localStorage.removeItem(STORAGE_KEYS.holdings);
-  localStorage.removeItem(STORAGE_KEYS.transactions);
-}
+    if (!asset?.symbol) {
+      return { success: false, message: 'Select a valid asset.' };
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return { success: false, message: 'Enter a valid quantity.' };
+    }
+    if (!Number.isFinite(target) || target <= 0) {
+      return { success: false, message: 'Enter a valid target price.' };
+    }
+    if (side !== 'BUY' && side !== 'SELL') {
+      return { success: false, message: 'Invalid order side.' };
+    }
 
+    const newOrder = {
+      id: createOrderId(),
+      symbol: asset.symbol,
+      side,
+      quantity: qty,
+      targetPrice: target,
+      createdAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }),
+    };
+
+    const nextOrders = [newOrder, ...limitOrdersRef.current];
+    limitOrdersRef.current = nextOrders;
+    setLimitOrders(nextOrders);
+
+    return {
+      success: true,
+      message: `${side} limit queued: ${qty} ${asset.symbol} @ $${target.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+    };
+  }, []);
+
+  const cancelLimitOrder = useCallback((orderId) => {
+    const nextOrders = limitOrdersRef.current.filter((order) => order.id !== orderId);
+    limitOrdersRef.current = nextOrders;
+    setLimitOrders(nextOrders);
+  }, []);
+
+  // Auto-trigger pending limit orders whenever marketPrices updates
+  useEffect(() => {
+    if (prevMarketPricesRef.current === marketPrices) return;
+    prevMarketPricesRef.current = marketPrices;
+
+    const pending = limitOrdersRef.current;
+    if (pending.length === 0) return;
+
+    const filledIds = new Set();
+
+    // Iterate oldest-first (FIFO) since new orders are prepended
+    for (let i = pending.length - 1; i >= 0; i -= 1) {
+      const order = pending[i];
+      const livePrice = marketPrices[order.symbol];
+      if (!Number.isFinite(livePrice) || livePrice <= 0) continue;
+
+      const shouldTrigger =
+        (order.side === 'BUY' && livePrice <= order.targetPrice) ||
+        (order.side === 'SELL' && livePrice >= order.targetPrice);
+
+      if (!shouldTrigger) continue;
+
+      const result = executeOrder(
+        { symbol: order.symbol, price: livePrice },
+        order.side,
+        order.quantity
+      );
+
+      if (result.success) {
+        filledIds.add(order.id);
+      }
+    }
+
+    if (filledIds.size > 0) {
+      const remaining = limitOrdersRef.current.filter(
+        (order) => !filledIds.has(order.id)
+      );
+      limitOrdersRef.current = remaining;
+      setLimitOrders(remaining);
+    }
+  }, [marketPrices, executeOrder]);
+
+  const resetPortfolio = useCallback(() => {
+    cashRef.current = 25000;
+    holdingsRef.current = [];
+    transactionsRef.current = [];
+    limitOrdersRef.current = [];
+    realizedPnLRef.current = 0;
+
+    setCash(25000);
+    setHolding([]);
+    setTransactions([]);
+    setLimitOrders([]);
+    setRealizedPnL(0);
+
+    localStorage.removeItem(STORAGE_KEYS.cash);
+    localStorage.removeItem(STORAGE_KEYS.holdings);
+    localStorage.removeItem(STORAGE_KEYS.transactions);
+    localStorage.removeItem(STORAGE_KEYS.limitOrders);
+    localStorage.removeItem(STORAGE_KEYS.realizedPnL);
+  }, []);
 
   // Derived portfolio metrics calculated on every render
   const totalCostBasis = holdings.reduce(
@@ -200,6 +306,13 @@ export function PortfolioProvider({ children }) {
         totalPortfolioValue,
         unrealizedPnL,
         pnlPercent,
+        feedMode,
+        setFeedMode,
+        connectionStatus,
+        limitOrders,
+        placeLimitOrder,
+        cancelLimitOrder,
+        realizedPnL,
       }}
     >
       {children}

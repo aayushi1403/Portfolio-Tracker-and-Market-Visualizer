@@ -5,7 +5,7 @@ import {ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip} from 'recha
 
 import { useState } from "react";
 function PriceChartCard({selectedSymbol}) {
-  const {priceHistory,marketPrices}=useContext(PortfolioContext)
+  const {priceHistory,marketPrices,connectionStatus}=useContext(PortfolioContext)
   let data=priceHistory[selectedSymbol]||[];
 let firstPrice=data[0]?.price?? 0;
 let lastPrice=data[data.length-1]?.price??0;
@@ -23,7 +23,7 @@ const chartColor = isPositive ? '#10b981' : '#f43f5e';
             {selectedSymbol} Live Price
           </h3>
           <p className="text-xs font-mono text-slate-400">
-            Last {data.length} ticks (3s interval)
+            Last {data.length} ticks ({connectionStatus === 'connected' ? '1.5s throttled live feed' : '3s interval'})
           </p>
         </div>
 

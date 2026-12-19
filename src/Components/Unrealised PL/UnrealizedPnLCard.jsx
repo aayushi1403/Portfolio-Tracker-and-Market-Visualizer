@@ -5,9 +5,10 @@ import { useContext } from 'react';
 
 export default function UnrealizedPnLCard() {
   
-  let {unrealizedPnL,pnlPercent}=useContext(PortfolioContext)
+  let { unrealizedPnL, pnlPercent, realizedPnL = 0 } = useContext(PortfolioContext)
   
- const isProfit = unrealizedPnL >= 0;
+  const isProfit = unrealizedPnL >= 0;
+  const isRealizedProfit = realizedPnL >= 0;
   return (
     <div className="bg-surface-900 border border-surface-700 rounded-xl p-5 flex flex-col justify-between">
       <div className="flex items-center justify-between">
@@ -36,6 +37,14 @@ export default function UnrealizedPnLCard() {
 
         <span className="text-xs font-mono text-slate-400">
           ({isProfit ? '+' : ''}{pnlPercent.toFixed(2)}%)
+        </span>
+      </div>
+
+      <div className="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
+        <span className="text-slate-500">Realized P&L</span>
+        <span className={isRealizedProfit ? 'text-emerald-400/90' : 'text-rose-400/90'}>
+          {isRealizedProfit ? '+' : '-'}$
+          {Math.abs(realizedPnL).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
       </div>
     </div>
