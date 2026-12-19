@@ -3,7 +3,7 @@
 A dark-themed, multi-asset paper trading dashboard built with React (Vite), Tailwind CSS, Recharts, and pure JavaScript. Start with **$25,000** in simulated cash, track live crypto and US stock prices, place Market and Limit orders, visualize portfolio allocation, and export your trade history to CSV.
 
 
-#Live Demo: portfolio-tracker-and-market-visualizer-1d5g4agbz.vercel.app
+#Live Demo: (https://portfolio-tracker-and-market-visual.vercel.app/)
 ## Features
 
 - **Real-Time Market Feed (`Live` / `Simulated` toggle)**
